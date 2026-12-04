@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>A Love Letter for You</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #0a080f;
+    color: #4a2a2f;
+    font-family: 'Georgia', 'Times New Roman', serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ================= SCENIC BACKGROUND ================= */
+  .scenic-bg {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background:
+      radial-gradient(circle at 40% 30%, rgba(142, 42, 62, 0.18) 0%, transparent 45%),
+      radial-gradient(circle at 80% 70%, rgba(94, 26, 42, 0.15) 0%, transparent 40%),
+      radial-gradient(circle at 20% 80%, rgba(212, 180, 107, 0.1) 0%, transparent 35%);
+    background-color: #0a080f;
+    z-index: 0;
+  }
+
+  .vignette {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: radial-gradient(circle at center, transparent 40%, #0a080f 100%);
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  /* Animated bokeh lights */
+  .bokeh-container {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .bokeh {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(212, 180, 107, 0.3) 0%, transparent 70%);
+    animation: bokehFloat linear infinite;
+    pointer-events: none;
+  }
+
+  @keyframes bokehFloat {
+    0% { transform: translateY(100vh) scale(0.5); opacity: 0; }
+    10% { opacity: 0.8; }
+    90% { opacity: 0.8; }
+    100% { transform: translateY(-10vh) scale(1.2); opacity: 0; }
+  }
+
+  /* Floating rose petals */
+  .petals-container {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .petal {
+    position: absolute;
+    width: 14px; height: 14px;
+    background: rgba(232, 220, 203, 0.6);
+    border-radius: 60% 40% 50% 50% / 60% 50% 40% 50%;
+    opacity: 0.7;
+    pointer-events: none;
+    animation: petalFall linear infinite;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+  }
+
+  @keyframes petalFall {
+    0% { transform: translateY(0) rotate(0deg) translateX(0); opacity: 0; }
+    10% { opacity: 0.8; }
+    100% { transform: translateY(110vh) rotate(720deg) translateX(100px); opacity: 0; }
+  }
+
+  /* Sparkles */
+  .sparkles-container {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .sparkle {
+    position: absolute;
+    width: 3px; height: 3px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 12px #fff, 0 0 24px #d4b46b;
+    opacity: 0;
+    pointer-events: none;
+    animation: sparkleTwinkle ease-in-out infinite;
+  }
+
+  @keyframes sparkleTwinkle {
+    0%, 100% { opacity: 0; transform: scale(0); }
+    50% { opacity: 1; transform: scale(1.5); }
+  }
+
+  /* ================= SCENE / ENVELOPE ================= */
+  .scene {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+  }
+
+  .envelope-wrapper {
+    position: relative;
+    width: 380px;
+    height: 260px;
+    cursor: pointer;
+    z-index: 20;
+    filter: drop-shadow(0 40px 80px rgba(0,0,0,0.6));
+  }
+
+  .envelope-back {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: linear-gradient(135deg, #8e2a3e 0%, #5e1a2a 45%, #2d0a12 100%);
+    border-radius: 3px;
+    z-index: 1;
+    box-shadow:
+      inset 0 1px 2px rgba(255,255,255,0.15),
+      0 25px 60px rgba(0,0,0,0.5);
+    border: 1px solid rgba(255,255,255,0.08);
+    transition: all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .envelope-back::after {
+    content: '';
+    position: absolute;
+    top: 15%; left: 15%; right: 15%; bottom: 15%;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 2px;
+    pointer-events: none;
+    box-shadow: inset 0 0 20px rgba(0,0,0,0.3);
+  }
+
+  /* Flaps - staggered open */
+  .flap {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: linear-gradient(135deg, #8e2a3e 0%, #5e1a2a 45%, #2d0a12 100%);
+    border-radius: 3px;
+    box-shadow:
+      inset 0 1px 2px rgba(255,255,255,0.1),
+      0 15px 35px rgba(0,0,0,0.45);
+    transform-origin: top center;
+    transform: rotateX(0deg);
+    transition: all 1s cubic-bezier(0.23, 1, 0.32, 1);
+    z-index: 3;
+    border: 1px solid rgba(255,255,255,0.06);
+    backface-visibility: hidden;
+  }
+
+  .flap.top { transform-origin: top center; transition-delay: 0ms; }
+  .flap.right { transform-origin: right center; transition-delay: 100ms; }
+  .flap.bottom { transform-origin: bottom center; transition-delay: 200ms; }
+  .flap.left { transform-origin: left center; transition-delay: 300ms; }
+
+  .envelope-wrapper:not(.open) .flap { transform: rotateX(0deg) rotateY(0deg); }
+  .envelope-wrapper:not(.open) .flap.top { transform: rotateX(0deg); }
+  .envelope-wrapper:not(.open) .flap.right { transform: rotateY(0deg); }
+  .envelope-wrapper:not(.open) .flap.bottom { transform: rotateX(0deg); }
+  .envelope-wrapper:not(.open) .flap.left { transform: rotateY(0deg); }
+
+  .envelope-wrapper.open .flap.top { transform: rotateX(-120deg); z-index: 4; }
+  .envelope-wrapper.open .flap.right { transform: rotateY(120deg); z-index: 4; }
+  .envelope-wrapper.open .flap.bottom { transform: rotateX(120deg); z-index: 4; }
+  .envelope-wrapper.open .flap.left { transform: rotateY(-120deg); z-index: 4; }
+
+  /* Front card */
+  .envelope-front {
+    position: absolute;
+    top: 14px; left: 14px;
+    width: calc(100% - 28px); height: calc(100% - 28px);
+    background: linear-gradient(135deg, #f0e0c8 0%, #e8dccb 40%, #d4b46b 100%);
+    border-radius: 3px;
+    z-index: 5;
+    box-shadow:
+      0 20px 50px rgba(0,0,0,0.4),
+      inset 0 2px 8px rgba(255,255,255,0.5);
+    overflow: hidden;
+    position: relative;
+    border: 1px solid rgba(255,255,255,0.5);
+    transition: all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .envelope-front::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 30% 30%, rgba(255,255,255,0.4) 0%, transparent 35%),
+      radial-gradient(circle at 75% 70%, rgba(212,180,107,0.3) 0%, transparent 40%);
+    pointer-events: none;
+  }
+
+  .envelope-wrapper.open .envelope-front {
+    transform: translateY(-10px);
+    box-shadow: 0 30px 70px rgba(0,0,0,0.5);
+  }
+
+  /* Wax seal - more detailed */
+  .seal {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 70px; height: 70px;
+    background: radial-gradient(circle at 40% 40%, #f8e9e0 0%, #e8dccb 30%, #d4b46b 60%, #8e2a3e 100%);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 8;
+    box-shadow:
+      0 12px 30px rgba(0,0,0,0.4),
+      inset 0 5px 15px rgba(255,255,255,0.6),
+      inset 0 -3px 8px rgba(0,0,0,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px;
+    transition: all 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
+    border: 4px solid #f0e0c8;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .seal::after {
+    content: '♡';
+    position: absolute;
+    font-size: 22px;
+    color: #8e2a3e;
+    opacity: 0.9;
+    filter: drop-shadow(0 2px 2px rgba(255,255,255,0.7));
+  }
+
+  .seal::before {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    border: 1px dashed rgba(255,255,255,0.3);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .seal:hover::before { opacity: 1; animation: sealPulse 2s infinite; }
+
+  @keyframes sealPulse {
+    0% { transform: scale(1); opacity: 0.4; }
+    50% { transform: scale(1.2); opacity: 0; }
+    100% { transform: scale(1); opacity: 0.4; }
+  }
+
+  .envelope-wrapper.open .seal {
+    transform: translate(-50%, -50%) scale(0) rotate(1080deg);
+    opacity: 0;
+  }
+
+  /* Hint */
+  .hint {
+    position: absolute;
+    bottom: 52px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #e8dccb;
+    font-size: 13px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    opacity: 0.85;
+    animation: pulseHint 4s ease-in-out infinite;
+    z-index: 15;
+    pointer-events: none;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.7);
+  }
+
+  @keyframes pulseHint {
+    0%, 100% { opacity: 0.5; transform: translateX(-50%) scale(1); }
+    50% { opacity: 1; transform: translateX(-50%) scale(1.1); }
+  }
+
+  /* ================= LOVE LETTER CARD ================= */
+  .letter-overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(10, 8, 15, 0.6);
+    backdrop-filter: blur(10px);
+    z-index: 25;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.8s ease;
+  }
+
+  .letter-overlay.visible { opacity: 1; visibility: visible; }
+
+  .letter {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(0.7);
+    width: 760px;
+    max-width: 96vw;
+    max-height: 94vh;
+    background: linear-gradient(135deg, #fffdf8 0%, #fbf4e8 35%, #f2e8d0 100%);
+    color: #4a2a2f;
+    border-radius: 20px;
+    padding: 64px 52px 54px;
+    box-shadow:
+      0 70px 200px rgba(0,0,0,0.8),
+      inset 0 1px 0 rgba(255,255,255,0.6);
+    z-index: 30;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 1.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    overflow-y: auto;
+    border: 1px solid rgba(212,180,107,0.4);
+  }
+
+  .letter::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 20px;
+    padding: 1px;
+    background: linear-gradient(135deg, #d4b46b 0%, #8e2a3e 45%, #5e1a2a 100%);
+    -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+    mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: destination-out;
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  .letter::after {
+    content: '';
+    position: absolute;
+    top: 30px; left: 30px; right: 30px; bottom: 30px;
+    border-radius: 16px;
+    border: 1px solid rgba(212,180,107,0.2);
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  .letter.visible {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .letter::-webkit-scrollbar { width: 8px; }
+  .letter::-webkit-scrollbar-track { background: transparent; }
+  .letter::-webkit-scrollbar-thumb { background: #d4b46b; border-radius: 4px; }
+
+  /* Letter header */
+  .letter-header {
+    text-align: center;
+    margin-bottom: 44px;
+    position: relative;
+    padding-bottom: 28px;
+    border-bottom: 1px solid #d4b46b;
+  }
+
+  .letter-header::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 50%;
+    transform: translateX(-50%);
+    width: 80px; height: 4px;
+    background: #d4b46b;
+    border-radius: 2px;
+    box-shadow: 0 0 12px #d4b46b;
+  }
+
+  .letter-header h1 {
+    font-family: 'Brush Script MT', 'Pacifico', 'Snell Roundhand', cursive;
+    font-size: 72px;
+    color: #8e2a3e;
+    margin-bottom: 18px;
+    font-weight: normal;
+    text-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    letter-spacing: 3px;
+    line-height: 1;
+  }
+
+  .letter-header .date {
+    font-size: 13px;
+    color: #a87a4a;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  /* Letter body with typewriter */
+  .letter-body {
+    font-size: 17px;
+    line-height: 2.2;
+    color: #5a3a3f;
+    text-align: left;
+  }
+
+  .letter-body p {
+    margin-bottom: 30px;
+    opacity: 0;
+    transform: translateY(15px);
+    animation: fadeInUp 0.9s ease forwards;
+  }
+
+  .letter-body p:nth-child(1) { animation-delay: 0.2s; }
+  .letter-body p:nth-child(2) { animation-delay: 0.55s; }
+  .letter-body p:nth-child(3) { animation-delay: 0.9s; }
+  .letter-body p:nth-child(4) { animation-delay: 1.25s; }
+  .letter-body p:nth-child(5) { animation-delay: 1.6s; }
+
+  @keyframes fadeInUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .letter-body p:first-child::first-letter {
+    font-family: 'Brush Script MT', 'Pacifico', cursive;
+    font-size: 56px;
+    color: #8e2a3e;
+    float: left;
+    margin: 6px 14px 0 0;
+    line-height: 0.9;
+  }
+
+  .letter-body p:last-child { margin-bottom: 0; }
+
+  /* Signature */
+  .letter-signature {
+    margin-top: 52px;
+    text-align: right;
+    font-family: 'Brush Script MT', 'Pacifico', cursive;
+    font-size: 34px;
+    color: #8e2a3e;
+    line-height: 1.3;
+    opacity: 0;
+    transform: translateY(15px);
+    animation: fadeInUp 0.9s ease forwards 2s;
+  }
+
+  /* Close button */
+  .close-btn {
+    position: absolute;
+    top: 26px; right: 32px;
+    width: 44px; height: 44px;
+    background: rgba(212,180,107,0.12);
+    border: 1px solid #d4b46b;
+    color: #8e2a3e;
+    font-size: 26px;
+    cursor: pointer;
+    z-index: 31;
+    line-height: 42px;
+    text-align: center;
+    border-radius: 50%;
+    transition: all 0.3s;
+    backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .close-btn:hover { background: #d4b46b; color: #fff; transform: rotate(90deg) scale(1.1); box-shadow: 0 8px 20px rgba(212,180,107,0.4); }
+  .close-btn:active { transform: scale(0.9); }
+  .close-btn:focus { outline: none; }
+
+  /* ================= MUSIC PLAYER ================= */
+  .music-wrapper {
+    position: fixed;
+    bottom: 34px;
+    right: 34px;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 56px;
+    padding: 14px 24px;
+    box-shadow: 0 25px 70px rgba(0,0,0,0.5);
+    transition: all 0.35s;
+  }
+
+  .music-wrapper:hover {
+    background: rgba(255,255,255,0.1);
+    transform: translateY(-4px);
+    border-color: rgba(255,255,255,0.25);
+    box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+  }
+
+  .music-btn {
+    width: 46px; height: 46px;
+    border: none;
+    background: rgba(255,255,255,0.08);
+    color: #e8dccb;
+    font-size: 22px;
+    cursor: pointer;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.3s;
+    position: relative;
+    box-shadow: 0 6px 15px rgba(0,0,0,0.4);
+  }
+
+  .music-btn:hover { background: rgba(255,255,255,0.18); color: #fff; transform: scale(1.1); }
+  .music-btn:active { transform: scale(0.92); }
+  .music-btn:focus { outline: none; }
+  .music-btn.playing { color: #d4b46b; animation: spin 5s linear infinite; box-shadow: 0 0 20px rgba(212,180,107,0.4); }
+
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  .music-info { display: flex; flex-direction: column; align-items: flex-start; min-width: 150px; }
+
+  .music-title {
+    font-size: 13px;
+    color: #e8dccb;
+    letter-spacing: 0.4px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.5);
+  }
+
+  .music-subtitle {
+    font-size: 10px;
+    color: #a8a0a0;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .volume-slider {
+    width: 90px;
+    height: 4px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 2px;
+    cursor: pointer;
+    appearance: none;
+    margin-left: 14px;
+  }
+
+  .volume-slider::-webkit-slider-thumb {
+    appearance: none;
+    width: 14px; height: 14px;
+    background: #d4b46b;
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+  }
+
+  /* Auto-play notice */
+  .autoplay-notice {
+    position: fixed;
+    top: 30px; left: 50%;
+    transform: translateX(-50%);
+    background: rgba(212,180,107,0.1);
+    border: 1px solid rgba(212,180,107,0.3);
+    color: #e8dccb;
+    padding: 10px 24px;
+    border-radius: 20px;
+    font-size: 12px;
+    letter-spacing: 1px;
+    z-index: 200;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.5s;
+    text-transform: uppercase;
+  }
+
+  .autoplay-notice.visible { opacity: 1; }
+
+  @media (max-width: 640px) {
+    .envelope-wrapper { width: 320px; height: 220px; }
+    .letter { width: 94vw; padding: 44px 30px; max-height: 92vh; }
+    .letter-header h1 { font-size: 56px; }
+    .letter-body { font-size: 15px; }
+    .music-wrapper { bottom: 20px; right: 20px; padding: 12px 20px; gap: 12px; }
+    .music-info { min-width: 120px; }
+    .volume-slider { width: 70px; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="scenic-bg"></div>
+  <div class="bokeh-container" id="bokeh"></div>
+  <div class="petals-container" id="petals"></div>
+  <div class="sparkles-container" id="sparkles"></div>
+  <div class="vignette"></div>
+
+  <div class="scene">
+    <div class="envelope-wrapper" id="envelope" role="button" tabindex="0" aria-label="Open the love letter">
+      <div class="envelope-back"></div>
+      <div class="flap top"></div>
+      <div class="flap right"></div>
+      <div class="flap bottom"></div>
+      <div class="flap left"></div>
+      <div class="envelope-front">
+        <div class="seal" id="seal" aria-label="Break the seal">&#10084;</div>
+      </div>
+    </div>
+    <div class="hint" id="hint">Tap to open</div>
+  </div>
+
+  <div class="letter-overlay" id="overlay"></div>
+
+  <div class="letter" id="letter">
+    <button class="close-btn" id="closeBtn" aria-label="Close letter">&#215;</button>
+    <div class="letter-header">
+      <h1>My Dearest Love,</h1>
+      <div class="date">December 4, 2026</div>
+    </div>
+    <div class="letter-body" id="letterBody"></div>
+    <div class="letter-signature">
+      With all my love,<br>
+      <strong>Yours always</strong>
+    </div>
+  </div>
+
+  <div class="music-wrapper" id="musicWrapper" aria-label="Background music">
+    <button class="music-btn" id="musicBtn" aria-label="Play music">&#9658;</button>
+    <div class="music-info">
+      <div class="music-title">Yo (Excuse Me Miss)</div>
+      <div class="music-subtitle">Chris Brown</div>
+    </div>
+    <input type="range" class="volume-slider" id="volumeSlider" min="0" max="1" step="0.1" value="0.7" aria-label="Volume">
+  </div>
+
+  <div class="autoplay-notice" id="autoplayNotice">Music will play when you open the letter</div>
+
+  <audio id="bgAudio" loop>
+    <source src="love-song.mp3" type="audio/mpeg">
+    Your browser does not support the audio element.
+  </audio>
+<script>
+  // ================= DATA =================
+  const paragraphs = [
+    "Babby babess babeee🥹🥹😭 well nakupendaa and here's a little something for when you wake up soo well first of all nakupendaa 🥹😍",
+    "and well that's it actually 😂 well there's more 😏🤤",
+    "but mugure we have alot of things to share And do so much that i just keep dreaming and fantasizing about them and honestly i yearn for stuff like that 🥺😭",
+    "well lakini u know our biggest problem rn🥲 but u know what 🥹😂",
+    "of right now I've just been randomly motivated to do more interesting so well as you can guess i letter haina a specific topic but 🥹🥹 i wove you i think i already said that",
+    "but i also wanna tell you your time with me won't be for granted 💋💋❤️",
+    "sasa usijali like i say we'll make the millions 🥹ii letter walahi nasema tu random but hope unaelewa it's only you for me babyyy my mugure 🥹🥹❤️"
+  ];
+
+  // ================= ELEMENTS =================
+  const envelope = document.getElementById('envelope');
+  const letter = document.getElementById('letter');
+  const overlay = document.getElementById('overlay');
+  const closeBtn = document.getElementById('closeBtn');
+  const hint = document.getElementById('hint');
+  const heartsContainer = document.getElementById('hearts'); // kept for compat
+  const seal = document.getElementById('seal');
+  const letterBody = document.getElementById('letterBody');
+  const musicBtn = document.getElementById('musicBtn');
+  const bgAudio = document.getElementById('bgAudio');
+  const volumeSlider = document.getElementById('volumeSlider');
+  const autoplayNotice = document.getElementById('autoplayNotice');
+  const bokehContainer = document.getElementById('bokeh');
+  const petalsContainer = document.getElementById('petals');
+  const sparklesContainer = document.getElementById('sparkles');
+
+  let isOpen = false;
+  let isPlaying = false;
+  let audioStarted = false;
+
+  // ================= TYPEWRITER =================
+  function typeWriter(text, element, delay = 0) {
+    return new Promise(resolve => {
+      setTimeout(() => {
+        let i = 0;
+        element.style.opacity = '1';
+        element.style.transform = 'translateY(0)';
+        function type() {
+          if (i < text.length) {
+            element.textContent += text.charAt(i);
+            i++;
+            setTimeout(type, 30);
+          } else {
+            resolve();
+          }
+        }
+        type();
+      }, delay);
+    });
+  }
+
+  async function writeLetter() {
+    for (let i = 0; i < paragraphs.length; i++) {
+      const p = document.createElement('p');
+      letterBody.appendChild(p);
+      await typeWriter(paragraphs[i], p, i * 750);
+    }
+    const sig = document.querySelector('.letter-signature');
+    sig.style.opacity = '1';
+    sig.style.transform = 'translateY(0)';
+  }
+
+  // ================= OPEN / CLOSE =================
+  function openLetter() {
+    if (isOpen) return;
+    isOpen = true;
+
+    // Animate seal breaking
+    seal.style.transform = 'translate(-50%, -50%) scale(0) rotate(720deg)';
+    seal.style.opacity = '0';
+
+    envelope.classList.add('open');
+    hint.style.opacity = '0';
+    hint.style.pointerEvents = 'none';
+
+    // Confetti burst
+    createConfetti();
+
+    // Overlay fades in
+    setTimeout(() => {
+      overlay.classList.add('visible');
+    }, 300);
+
+    // Letter appears after flaps open
+    setTimeout(() => {
+      letter.classList.add('visible');
+      writeLetter();
+    }, 1200);
+
+    // Autoplay music after user gesture (unmute and play)
+    if (!audioStarted) {
+      audioStarted = true;
+      bgAudio.muted = false;
+      bgAudio.volume = parseFloat(volumeSlider.value);
+      bgAudio.play().then(() => {
+        isPlaying = true;
+        musicBtn.classList.add('playing');
+        musicBtn.innerHTML = '&#10074;&#10074;';
+        autoplayNotice.classList.add('visible');
+        setTimeout(() => autoplayNotice.classList.remove('visible'), 3000);
+      }).catch(err => {
+        console.log('Autoplay blocked:', err);
+        // Show play button state
+        musicBtn.innerHTML = '&#9658;';
+      });
+    } else if (!isPlaying) {
+      bgAudio.play().then(() => {
+        isPlaying = true;
+        musicBtn.classList.add('playing');
+        musicBtn.innerHTML = '&#10074;&#10074;';
+      });
+    }
+  }
+
+  function closeLetter() {
+    if (!isOpen) return;
+    isOpen = false;
+
+    letter.classList.remove('visible');
+    overlay.classList.remove('visible');
+    envelope.classList.remove('open');
+
+    // Reset seal
+    setTimeout(() => {
+      seal.style.transform = 'translate(-50%, -50%) scale(1) rotate(0deg)';
+      seal.style.opacity = '1';
+    }, 600);
+
+    // Clear typewriter text
+    letterBody.innerHTML = '';
+
+    setTimeout(() => {
+      hint.style.opacity = '0.85';
+      hint.style.pointerEvents = 'auto';
+    }, 600);
+  }
+
+  // ================= EVENTS =================
+  envelope.addEventListener('click', openLetter);
+  envelope.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openLetter();
+    }
+  });
+
+  closeBtn.addEventListener('click', closeLetter);
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) closeLetter();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isOpen) closeLetter();
+  });
+
+  // Music controls
+  musicBtn.addEventListener('click', async () => {
+    if (!isPlaying) {
+      try {
+        if (!audioStarted) {
+          audioStarted = true;
+          bgAudio.muted = false;
+        }
+        await bgAudio.play();
+        isPlaying = true;
+        musicBtn.classList.add('playing');
+        musicBtn.innerHTML = '&#10074;&#10074;';
+      } catch (err) {
+        console.log('Audio play blocked:', err);
+      }
+    } else {
+      bgAudio.pause();
+      isPlaying = false;
+      musicBtn.classList.remove('playing');
+      musicBtn.innerHTML = '&#9658;';
+    }
+  });
+
+  volumeSlider.addEventListener('input', (e) => {
+    bgAudio.volume = parseFloat(e.target.value);
+  });
+
+  // Pause music when tab hidden
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && isPlaying) {
+      bgAudio.pause();
+    } else if (!document.hidden && isPlaying) {
+      bgAudio.play();
+    }
+  });
+
+  // ================= SCENIC: BOKEH LIGHTS =================
+  function createBokeh() {
+    const bokeh = document.createElement('div');
+    bokeh.className = 'bokeh';
+    const size = 100 + Math.random() * 300;
+    bokeh.style.width = size + 'px';
+    bokeh.style.height = size + 'px';
+    bokeh.style.left = Math.random() * 100 + 'vw';
+    bokeh.style.top = Math.random() * 100 + 'vh';
+    
+    const colors = ['rgba(212,180,107,', 'rgba(142,42,62,', 'rgba(232,220,203,', 'rgba(168,122,74,'];
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    const alpha = 0.15 + Math.random() * 0.25;
+    bokeh.style.background = color + alpha + ')';
+    
+    const duration = 15 + Math.random() * 25;
+    bokeh.style.animation = `bokehFloat ${duration}s linear infinite`;
+    bokeh.style.animationDelay = Math.random() * 5 + 's';
+    
+    bokehContainer.appendChild(bokeh);
+    setTimeout(() => bokeh.remove(), duration * 1000 + 5000);
+  }
+
+  // ================= SCENIC: FLOATING PETALS =================
+  function createPetal() {
+    const petal = document.createElement('div');
+    petal.className = 'petal';
+    petal.style.left = Math.random() * 100 + 'vw';
+    petal.style.top = '-20px';
+    const colors = ['rgba(142,42,62,', 'rgba(212,180,107,', 'rgba(232,220,203,', 'rgba(168,122,74,'];
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    const alpha = 0.5 + Math.random() * 0.4;
+    petal.style.background = color + alpha + ')';
+    petal.style.width = (10 + Math.random() * 12) + 'px';
+    petal.style.height = (10 + Math.random() * 12) + 'px';
+    
+    const duration = 10 + Math.random() * 15;
+    const drift = -30 + Math.random() * 60;
+    petal.style.animation = `petalFall ${duration}s linear infinite`;
+    petal.style.animationDelay = Math.random() * 5 + 's';
+    petal.style.setProperty('--drift', drift + 'px');
+    
+    // Custom animation with drift
+    petal.animate([
+      { transform: `translateY(0) rotate(0deg) translateX(0)`, opacity: 0 },
+      { transform: `translateY(-10px) rotate(90deg) translateX(${drift/2}px)`, opacity: 0.8 },
+      { transform: `translateY(110vh) rotate(720deg) translateX(${drift}px)`, opacity: 0 }
+    ], {
+      duration: duration * 1000,
+      easing: 'linear'
+    });
+    
+    petalsContainer.appendChild(petal);
+    setTimeout(() => petal.remove(), duration * 1000 + 2000);
+  }
+
+  // ================= SCENIC: SPARKLES =================
+  function createSparkle() {
+    const sparkle = document.createElement('div');
+    sparkle.className = 'sparkle';
+    sparkle.style.left = Math.random() * 100 + 'vw';
+    sparkle.style.top = Math.random() * 100 + 'vh';
+    const duration = 2 + Math.random() * 3;
+    sparkle.style.animation = `sparkleTwinkle ${duration}s ease-in-out infinite`;
+    sparkle.style.animationDelay = Math.random() * 2 + 's';
+    sparklesContainer.appendChild(sparkle);
+    setTimeout(() => sparkle.remove(), duration * 1000 + 2000);
+  }
+
+  // Initialize scenic elements
+  for (let i = 0; i < 12; i++) createBokeh();
+  for (let i = 0; i < 15; i++) createPetal();
+  for (let i = 0; i < 25; i++) createSparkle();
+
+  setInterval(createBokeh, 2200);
+  setInterval(createPetal, 600);
+  setInterval(createSparkle, 400);
+
+  // ================= CONFETTI =================
+  function createConfetti() {
+    const colors = ['#d4b46b', '#8e2a3e', '#f0e0c8', '#e8dccb', '#c9a67a'];
+    const count = 140;
+
+    for (let i = 0; i < count; i++) {
+      const conf = document.createElement('div');
+      conf.style.position = 'fixed';
+      conf.style.left = '50vw';
+      conf.style.top = '50vh';
+      conf.style.width = (6 + Math.random() * 10) + 'px';
+      conf.style.height = (6 + Math.random() * 10) + 'px';
+      conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+      conf.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+      conf.style.zIndex = '50';
+      conf.style.pointerEvents = 'none';
+      document.body.appendChild(conf);
+
+      const angle = Math.random() * Math.PI * 2;
+      const velocity = 12 + Math.random() * 30;
+      const tx = Math.cos(angle) * velocity * 22;
+      const ty = Math.sin(angle) * velocity * 22;
+
+      conf.animate([
+        { transform: 'translate(0,0) scale(1) rotate(0deg)', opacity: 1 },
+        { transform: `translate(${tx}px,${ty}px) scale(0) rotate(${Math.random() * 720}deg)`, opacity: 0 }
+      ], {
+        duration: 1000 + Math.random() * 800,
+        easing: 'cubic-bezier(0.1, 0.25, 0.1, 1)'
+      }).onfinish = () => conf.remove();
+    }
+  }
+
+  // Re-show hint after delay if not opened
+  setTimeout(() => {
+    if (!isOpen) { hint.style.opacity = '0.85'; }
+  }, 5000);
+</script>
+</body>
+</html>
+
+
