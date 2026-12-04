@@ -1,6 +1,0 @@
-services:
-  - type: web
-    name: flowers-love-letter
-    env: static
-    rootDir: .
-    buildCommand: echo "Static site ready"
